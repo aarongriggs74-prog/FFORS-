@@ -1,0 +1,43 @@
+{
+  "schema": "FFORS_UI_PRESENTATION_ACCEPTANCE_1",
+  "version": "UI-1.6 presentation preview",
+  "date": "2026-12-03",
+  "status": "PRESENTATION_ACCEPTED_ONLY",
+  "files": [
+    {
+      "name": "FFORS_UI_1_5.html",
+      "sha256": "e7e662026050c3494ec057aadb6195ac2eb00b74b8685438652aee39ada49dec",
+      "bytes": 346686
+    },
+    {
+      "name": "FFORS_UI_1_6_Presentation_Preview.html",
+      "sha256": "ba8347ec4bebec28bf7cbeb6859eb3dfacaee2f4d25cd25c43de60a71343c426",
+      "bytes": 347746
+    }
+  ],
+  "source_diff_review": {
+    "hunks": 3,
+    "scope": [
+      "document title",
+      "dedicated preview section",
+      "existing arrangement control relocated"
+    ],
+    "engine_changes_observed": false
+  },
+  "user_reported_checks": {
+    "Chrome loading": "PASS_USER_REPORTED",
+    "dedicated collapsible section": "PASS_USER_REPORTED",
+    "four quantities visible": "PASS_USER_REPORTED",
+    "four quantities selectable": "PASS_USER_REPORTED",
+    "two arrangements visible": "PASS_USER_REPORTED",
+    "historical defaults correct": "PASS_USER_REPORTED"
+  },
+  "limitations": [
+    "Quantity is presentation-only, not persisted or applied.",
+    "Existing arrangement remains an inherited setting.",
+    "No independent browser execution or engine regression performed in this review.",
+    "No variable quantity execution implemented."
+  ],
+  "working_simulator": "FFORS_UI_1_5.html",
+  "disposition": "Retain UI-1.5 for existing simulation; archive UI-1.6 as presentation preview."
+}

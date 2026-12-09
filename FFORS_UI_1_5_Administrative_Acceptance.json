@@ -1,0 +1,70 @@
+{
+  "receipt_type": "FFORS_UI_1_5_ADMINISTRATIVE_ACCEPTANCE",
+  "date": "2026-12-03",
+  "disposition": "PASS_LIMITED_SCOPE",
+  "scope": "Browser interface observations and preservation of previously completed UI-1.4 batch export. No engine execution, modification or physical validation.",
+  "observed_browser": {
+    "ui": "UI-1.5",
+    "configuration_format_reported": "UI-1.2",
+    "loaded_draft_seed": 2,
+    "loaded_draft_hash": "19048c49",
+    "sections_visible": [
+      "Configuration management",
+      "Regression test",
+      "Batch runs",
+      "Sensitivity sweep",
+      "Display"
+    ],
+    "recovery_message": "Latest batch: COMPLETED \u00b7 10/10 finished records. Recovered from browser storage."
+  },
+  "verified_recovered_file": {
+    "identical_bytes": true,
+    "size_bytes": 14431,
+    "sha256": "ea4f5550ea0653b7a6d7ae965fdc72073852e2d030222c2d7a6303ff481ba231",
+    "original_ui": "UI-1.4",
+    "batch_id": "2026_12_03T03_17_14_737Z",
+    "starting_configuration_hash": "12e254d2",
+    "completed": 10,
+    "fields_per_record": 64,
+    "total_record_fields": 640
+  },
+  "prior_export_receipt_source_hashes_match": true,
+  "sources": [
+    {
+      "filename": "FFORS_Batch_2026_12_03T03_17_14_737Z.json",
+      "sha256": "ea4f5550ea0653b7a6d7ae965fdc72073852e2d030222c2d7a6303ff481ba231"
+    },
+    {
+      "filename": "FFORS_Batch_2026_12_03T03_17_14_737Z (1).json",
+      "sha256": "ea4f5550ea0653b7a6d7ae965fdc72073852e2d030222c2d7a6303ff481ba231"
+    },
+    {
+      "filename": "FFORS_UI_1_4_Export_Acceptance.json",
+      "sha256": "983db55a5d5402a9e5d48d386907dabd094b61c3e986bfb0f88fcfa4ea4d0ae1"
+    },
+    {
+      "filename": "Screenshot_20261203-043640_Chrome.png",
+      "sha256": "7a32b1da9f8d8d94c527abbb79d64a7b75b217f65747dc1bda147e8169ecdeb9"
+    },
+    {
+      "filename": "Screenshot_20261203-044020_Chrome.png",
+      "sha256": "2d5933102497659ea1ee4058ffae711502469145caa6a093ed3a6d6f47e1dd2f"
+    },
+    {
+      "filename": "Screenshot_20261203-044121_Chrome.png",
+      "sha256": "9fcf246f1a2c97e78d0edc4bcdbd1cf8c8e4a6a3c1a873e901c2b4b59186b6c8"
+    },
+    {
+      "filename": "Screenshot_20261203-044155_Chrome.png",
+      "sha256": "eae30e969bc38d0430bb1afd8ddb7bc4f97a69858bd0cb14dc5915ddbcb784a8"
+    }
+  ],
+  "not_verified": [
+    "Exact UI-1.5 HTML source identity and integrity",
+    "UI-1.5 configuration save/load round trip and behavior after explicit browser refresh",
+    "New batch creation or interruption recovery under UI-1.5",
+    "Underlying engine regression and physical-model accuracy",
+    "Previously reported minor confidence interval rounding issue not re-evaluated"
+  ],
+  "changes_made_to_simulator": false
+}
