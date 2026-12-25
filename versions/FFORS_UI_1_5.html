@@ -412,7 +412,9 @@ let cfg=Object.assign({},DEF);
 const UI12_STORAGE='FFORS_UI_1_2_config';
 try{const s=JSON.parse(localStorage.getItem(UI12_STORAGE)??localStorage.getItem('escortSimCfgR14u')??'null');if(s)Object.assign(cfg,s)}catch(e){}
 if(!cfg.mig3){cfg.pk=.7;cfg.mig3=1;try{localStorage.setItem(UI12_STORAGE,JSON.stringify(cfg))}catch(e){}}
-const saveCfgif(![4,6,8,10].includes(+cfg.lcCount))cfg.lcCount=10;
+if(![4,6,8,10].includes(+cfg.lcCount))cfg.lcCount=10;
+cfg.lcCount=+cfg.lcCount;
+const saveCfg=()=>{try{localStorage.setItem(UI12_STORAGE,JSON.stringify(cfg))}catch(e){}};const saveCfgif(![4,6,8,10].includes(+cfg.lcCount))cfg.lcCount=10;
 cfg.lcCount=+cfg.lcCount;=()=>{try{localStorage.setItem(UI12_STORAGE,JSON.stringify(cfg))}catch(e){}};
 const disp={reveal:false,rings:false};
 const FIELDS=[
