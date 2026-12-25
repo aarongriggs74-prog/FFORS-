@@ -407,7 +407,7 @@ const Rd=(d,a,b)=>a+(b-a)*RNG[d]();
 const subStream=(d,s)=>traced(d,mulberry(s));
 
 /* ---------- configuration ---------- */
-const DEF={kn:13,mines:12,boatW:2,boatN:6,droneW:6,droneN:14,ascmW:4,ascmN:6,haze:.4,sea:2,pk:.7,sub:true,isr:true,ew:true,night:false,fast:false,islands:true,coord:false,land:true,g5res:true,guard:true,preclear:'none',cec:true,cvPlan:'corners',lcPlan:'balanced',quad57:'Q1',seed:1};
+const DEF={kn:13,mines:12,lcCount:10,boatW:2,boatN:6,droneW:6,droneN:14,ascmW:4,ascmN:6,haze:.4,sea:2,pk:.7,sub:true,isr:true,ew:true,night:false,fast:false,islands:true,coord:false,land:true,g5res:true,guard:true,preclear:'none',cec:true,cvPlan:'corners',lcPlan:'balanced',quad57:'Q1',seed:1};
 let cfg=Object.assign({},DEF);
 const UI12_STORAGE='FFORS_UI_1_2_config';
 try{const s=JSON.parse(localStorage.getItem(UI12_STORAGE)??localStorage.getItem('escortSimCfgR14u')??'null');if(s)Object.assign(cfg,s)}catch(e){}
