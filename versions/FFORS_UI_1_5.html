@@ -414,7 +414,9 @@ try{const s=JSON.parse(localStorage.getItem(UI12_STORAGE)??localStorage.getItem(
 if(!cfg.mig3){cfg.pk=.7;cfg.mig3=1;try{localStorage.setItem(UI12_STORAGE,JSON.stringify(cfg))}catch(e){}}
 if(![4,6,8,10].includes(+cfg.lcCount))cfg.lcCount=10;
 cfg.lcCount=+cfg.lcCount;
-const saveCfg=()=>{try{localStorage.setItem(UI12_STORAGE,JSON.stringify(cfg))}catch(e){}}; {k:'kn',label:'Convoy speed',min:8,max:18,step:1,fmt:v=>v+' kn'},
+const saveCfg=()=>{try{localStorage.setItem(UI12_STORAGE,JSON.stringify(cfg))}catch(e){}};const disp={reveal:false,rings:false};
+const FIELDS=[
+ {k:'kn',label:'Convoy speed',min:8,max:18,step:1,fmt:v=>v+' kn'},
  {k:'mines',label:'Mines in the strait',min:0,max:40,step:1},
  {k:'boatW',label:'Boat swarm waves',min:0,max:6,step:1},
  {k:'boatN',label:'Boats per wave',min:1,max:20,step:1},
