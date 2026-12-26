@@ -268,7 +268,7 @@ select{font:inherit;padding:4px 6px;border:1px solid var(--panel-line);border-ra
         <div class="muted" id="batchStatus" role="status"></div>
         <div class="rowbtns"><button id="b14Archive" disabled>Save batch records JSON</button></div>
         <p class="muted" id="b14Status" role="status" style="white-space:pre-wrap"></p>
-        <p class="muted">UI-1.6: keeps the latest batch checkpoint when browser storage is available. Export it before replacing it. Interrupted runs are not resumed; only finished records are kept.</p>
+        <p class="muted">Keeps the latest batch checkpoint when browser storage is available. Export it before replacing it. JSON records include the complete configuration and parameter snapshot, per-run configuration hashes, durations and completion timestamps, plus an interruption and error log. Interrupted runs are not resumed; only finished records are kept.</p>
 
       </details></section>
       <section>
@@ -1991,24 +1991,37 @@ const B14_KEY='FFORS_UI14_latest_batch_1';
 const B14_PARENT='ca3aeee66e0f29b81499462aeb43362eb992b7709de2eea575c2925fd8cbc7f3';
 let b14Latest=null,b14StoredRaw=null,b14ReadError=false,b14Active=false;
 const b14Status=m=>{$('#b14Status').textContent=m};
+function b14Hash(configuration,parameters){const ordered={};Object.keys(configuration).sort().forEach(k=>ordered[k]=configuration[k]);return fnv(JSON.stringify(ordered)+JSON.stringify(parameters)).toString(16).padStart(8,'0');}
 function b14Valid(a){
  const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
  const iso=x=>typeof x==='string'&&Number.isFinite(Date.parse(x));
- if(!obj(a)||a.schema!=='FFORS_BATCH_RECORDS_1'||!['UI-1.4','UI-1.6'].includes(a.ui)||a.branch!==BRANCH||a.parentSha256!==B14_PARENT||typeof a.id!=='string'||! /^[0-9TzZ_-]+$/.test(a.id)||!Number.isSafeInteger(a.requested)||a.requested<1||a.requested>50||!Array.isArray(a.records)||a.records.length>a.requested||a.completed!==a.records.length||!['RUNNING','COMPLETED','PARTIAL','FAILED'].includes(a.status))return false;
+ if(!obj(a)||!['FFORS_BATCH_RECORDS_1','FFORS_BATCH_RECORDS_2'].includes(a.schema)||!['UI-1.4','UI-1.6'].includes(a.ui)||a.branch!==BRANCH||a.parentSha256!==B14_PARENT||typeof a.id!=='string'||! /^[0-9TzZ_-]+$/.test(a.id)||!Number.isSafeInteger(a.requested)||a.requested<1||a.requested>50||!Array.isArray(a.records)||a.records.length>a.requested||a.completed!==a.records.length||!['RUNNING','COMPLETED','PARTIAL','FAILED'].includes(a.status))return false;
  if(!Number.isSafeInteger(a.startingSeed)||a.startingSeed<1||!Number.isSafeInteger(a.startingSeed+(a.requested-1))||typeof a.startingConfigurationHash!=='string'||! /^[0-9a-f]{8}$/.test(a.startingConfigurationHash)||!iso(a.startedAt)||typeof a.reason!=='string')return false;
  if(a.status==='RUNNING'?a.endedAt!==null:(!iso(a.endedAt)||Date.parse(a.endedAt)<Date.parse(a.startedAt)))return false;
  if(a.status==='COMPLETED'&&a.completed!==a.requested||a.status==='PARTIAL'&&a.completed>=a.requested)return false;
- return a.records.every((r,i)=>obj(r)&&r.seed===a.startingSeed+i&&Object.keys(r).length>1&&Object.values(r).every(v=>v===null||typeof v==='string'||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v)));
+ if(a.schema==='FFORS_BATCH_RECORDS_2'){
+  const snapshot=a.configurationSnapshot,active=a.activeRun;
+  if(!obj(snapshot)||!obj(snapshot.configuration)||snapshot.configuration.seed!==a.startingSeed||!Array.isArray(snapshot.parameters)||snapshot.parameters.length!==PARAMS.length||!Array.isArray(a.eventLog))return false;
+  if(b14Hash(snapshot.configuration,snapshot.parameters)!==a.startingConfigurationHash)return false;
+  if(active!==null&&(!obj(active)||!Number.isSafeInteger(active.index)||active.index<1||active.index>a.requested||active.seed!==a.startingSeed+active.index-1||typeof active.configurationHash!=='string'||! /^[0-9a-f]{8}$/.test(active.configurationHash)||!iso(active.startedAt)))return false;
+  if(!a.eventLog.every(e=>obj(e)&&iso(e.at)&&['info','warn','error'].includes(e.level)&&typeof e.event==='string'&&typeof e.message==='string'&&(e.run===null||Number.isSafeInteger(e.run))&&(e.seed===null||Number.isSafeInteger(e.seed))&&(e.configurationHash===null||typeof e.configurationHash==='string'&&/^[0-9a-f]{8}$/.test(e.configurationHash))&&(e.elapsedMs===null||Number.isFinite(e.elapsedMs)&&e.elapsedMs>=0)&&typeof e.details==='string'))return false;
+ }
+ return a.records.every((r,i)=>obj(r)&&r.seed===a.startingSeed+i&&Object.keys(r).length>1&&Object.values(r).every(v=>v===null||typeof v==='string'||typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v))&&(a.schema!=='FFORS_BATCH_RECORDS_2'||typeof r.configurationHash==='string'&&/^[0-9a-f]{8}$/.test(r.configurationHash)&&b14Hash({...a.configurationSnapshot.configuration,seed:r.seed},a.configurationSnapshot.parameters)===r.configurationHash&&iso(r.startedAt)&&iso(r.completedAt)&&Number.isFinite(r.durationMs)&&r.durationMs>=0));
 }
 function b14Render(note){const a=b14Latest;$('#b14Archive').disabled=!a||b14Active;
  b14Status((a?`Latest batch: ${a.status} · ${a.records.length}/${a.requested} finished records.\n`:'No batch records available.\n')+(note||''));}
 function b14Persist(){try{const prior=localStorage.getItem(B14_KEY);if(prior!==b14StoredRaw)throw Error('Another page changed the checkpoint');const value=JSON.stringify(b14Latest);localStorage.setItem(B14_KEY,value);b14StoredRaw=value;b14ReadError=false;b14Render('Checkpoint saved in this browser. Export JSON for a separate copy.');return true;}catch(e){b14Render('Checkpoint not saved: '+e.message+'. Records are in memory only; export JSON after the batch stops.');return false;}}
-function b14Recover(){try{b14StoredRaw=localStorage.getItem(B14_KEY);if(b14StoredRaw!==null){const a=JSON.parse(b14StoredRaw);if(!b14Valid(a))throw Error('Unrecognized checkpoint');b14Latest=a;if(a.status==='RUNNING'){a.status=a.completed===a.requested?'COMPLETED':'PARTIAL';a.reason=a.status==='COMPLETED'?'Recovered all requested completed records; previous session ended before final status was saved.':'Previous session interrupted; unfinished run not retained.';a.endedAt=new Date().toISOString();b14Persist();return;}b14Render('Recovered from browser storage.');return;}}catch(e){b14ReadError=true;b14Render('Checkpoint unavailable: '+e.message+'. Existing storage has not been changed.');return;}b14Render('');}
+function b14Log(level,event,message,details='',context=null){
+ const run=context||b14Latest.activeRun,started=run&&Date.parse(run.startedAt),elapsed=run&&Number.isFinite(started)?Math.max(0,Date.now()-started):null;
+ b14Latest.eventLog.push({at:new Date().toISOString(),level,event,message,run:run?run.index:null,seed:run?run.seed:null,configurationHash:run?run.configurationHash:null,elapsedMs:context&&context.elapsedMs!=null?context.elapsedMs:elapsed,details:String(details||'')});
+}
+function b14Recover(){try{b14StoredRaw=localStorage.getItem(B14_KEY);if(b14StoredRaw!==null){const a=JSON.parse(b14StoredRaw);if(!b14Valid(a))throw Error('Unrecognized checkpoint');b14Latest=a;if(a.status==='RUNNING'){const detectedAt=new Date().toISOString();a.status=a.completed===a.requested?'COMPLETED':'PARTIAL';a.reason=a.status==='COMPLETED'?'Recovered all requested completed records; previous session ended before final status was saved.':'Previous session interrupted; unfinished run not retained.';if(a.schema==='FFORS_BATCH_RECORDS_2'){a.eventLog=a.eventLog||[];if(a.activeRun){const run=a.activeRun;run.elapsedMs=Math.max(0,Date.parse(detectedAt)-Date.parse(run.startedAt));b14Log('warn','run_interrupted','Browser session ended before this run completed.',a.reason,run);}a.activeRun=null;b14Log('warn','batch_interrupted',a.reason);}a.endedAt=detectedAt;b14Persist();return;}b14Render('Recovered from browser storage.');return;}}catch(e){b14ReadError=true;b14Render('Checkpoint unavailable: '+e.message+'. Existing storage has not been changed.');return;}b14Render('');}
 function b14CanStart(n){if(!Number.isSafeInteger(n)||n<1||n>50){b14Status('Invalid batch count.');return false;}if(b14Latest||b14ReadError){if(!confirm('Starting a batch replaces the latest checkpoint. Export existing batch records first if needed. Continue?'))return false;}
  if(!ui12ConfirmRun('Start batch'))return false;return true;}
-function b14Begin(n,seed0){b14Active=true;b14Latest={schema:'FFORS_BATCH_RECORDS_1',ui:'UI-1.6',branch:BRANCH,model:MODEL_VERSION,parentSha256:B14_PARENT,id:new Date().toISOString().replace(/[^0-9TZ]/g,'_'),startedAt:new Date().toISOString(),endedAt:null,status:'RUNNING',reason:'',requested:n,completed:0,startingSeed:seed0,startingConfigurationHash:cfgHash(),records:[]};b14Persist();}
-function b14Record(record){b14Latest.records.push(record);b14Latest.completed=b14Latest.records.length;b14Persist();}
-function b14End(status,reason){b14Active=false;b14Latest.status=status;b14Latest.reason=reason;b14Latest.endedAt=new Date().toISOString();b14Persist();}
+function b14Begin(n,seed0){b14Active=true;b14Latest={schema:'FFORS_BATCH_RECORDS_2',ui:'UI-1.6',branch:BRANCH,model:MODEL_VERSION,parentSha256:B14_PARENT,id:new Date().toISOString().replace(/[^0-9TZ]/g,'_'),startedAt:new Date().toISOString(),endedAt:null,status:'RUNNING',reason:'',requested:n,completed:0,startingSeed:seed0,startingConfigurationHash:cfgHash(),configurationSnapshot:{configuration:{...cfg},parameters:PARAMS.map(([k])=>[k,P[k]])},activeRun:null,eventLog:[],records:[]};b14Log('info','batch_started',`Started ${n} runs from seed ${seed0}.`);b14Persist();}
+function b14StartRun(index,seed){const startedAt=new Date().toISOString(),clock=performance.now();b14Latest.activeRun={index,seed,configurationHash:cfgHash(),startedAt};b14Log('info','run_started',`Started run ${index} of ${b14Latest.requested}.`);b14Persist();return{...b14Latest.activeRun,clock};}
+function b14Record(record,run){b14Log('info','run_completed',`Completed run ${run.index} of ${b14Latest.requested}.`,'',{...run,elapsedMs:record.durationMs});b14Latest.records.push(record);b14Latest.completed=b14Latest.records.length;b14Latest.activeRun=null;b14Persist();}
+function b14End(status,reason,details=''){b14Active=false;if(b14Latest.activeRun){const run=b14Latest.activeRun;run.elapsedMs=Math.max(0,Date.now()-Date.parse(run.startedAt));b14Log(status==='FAILED'?'error':'warn','run_interrupted',status==='FAILED'?'Run ended before a result was recorded.':'Run stopped before completion.',reason+(details?'\n'+details:''),run);b14Latest.activeRun=null;}b14Latest.status=status;b14Latest.reason=reason;b14Latest.endedAt=new Date().toISOString();b14Log(status==='FAILED'?'error':status==='COMPLETED'?'info':'warn','batch_'+status.toLowerCase(),reason);b14Persist();}
 $('#b14Archive').onclick=()=>{if(!b14Latest||b14Active)return;const a=b14Latest;const blob=new Blob([JSON.stringify(a,null,2)+'\n'],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='FFORS_Batch_'+a.id+'.json';document.body.appendChild(link);link.click();setTimeout(()=>{URL.revokeObjectURL(url);link.remove()},1000);b14Render('JSON download requested. Verify the file in Downloads.');};
 /* UI-1.6 BATCH ADMIN END */
 let batchRes=[];
@@ -2021,26 +2034,29 @@ function runBatch(n){
  try{
   for(i=0;i<n;i++){
    if(batchCancel){status='PARTIAL';reason='Stopped by user; unfinished run not retained.';break;}
-   cfg.seed=seed0+i;reset();running=false;updPlay();
+   cfg.seed=seed0+i;const run=b14StartRun(i+1,cfg.seed);reset();running=false;updPlay();
    while(!done&&!(batchCancel))step();
    if(done){
-    const record=collect();batchRes.push(record);b14Record(record);
+    const completedAt=new Date().toISOString(),durationMs=Math.max(0,Math.round(performance.now()-run.clock));
+    const record=Object.assign(collect(),{runIndex:i+1,configurationHash:run.configurationHash,startedAt:run.startedAt,completedAt,durationMs});batchRes.push(record);b14Record(record,run);
     $('#batchFill').style.width=((i+1)/n*100)+'%';$('#batchStatus').textContent=`Finished run ${i+1} of ${n}`;
    }else if(batchCancel){status='PARTIAL';reason='Stopped by user; unfinished run not retained.';break;}
   }
- }catch(e){status='FAILED';reason=String(e.message||e);}
+ }catch(e){status='FAILED';reason=String(e.message||e);b14Log('error','simulation_error',reason,e&&e.stack||'');}
  batchMode=false;cfg.seed=seed0;
  $('#batchGo').disabled=false;$('#swGo').disabled=false;$('#regGo').disabled=false;$('#batchStop').hidden=true;
- try{reset();running=false;updPlay();}catch(e){running=false;status='FAILED';reason+='; interface reset failed: '+e.message;}
+ try{reset();running=false;updPlay();}catch(e){running=false;status='FAILED';reason+='; interface reset failed: '+e.message;b14Log('error','reset_error',e.message,e&&e.stack||'');}
  b14End(status,reason);$('#batchStatus').textContent=`${status}: ${batchRes.length} of ${n} runs finished`;
- if(batchRes.length){try{showBatch(seed0)}catch(e){b14Status('Result display failed; completed records can still be exported as JSON.')}
+ if(batchRes.length){try{showBatch(seed0)}catch(e){const message='Result display failed; completed records can still be exported as JSON.';b14Log('error','result_display_error',e.message,e&&e.stack||'');b14Persist();b14Status(message);}
  }else updateUI();
  return status==='COMPLETED';
 }
-function batchText(seed0){const head=['Seed',...BM.map(b=>b[1])];const rows=batchRes.map(r=>[r.seed,...BM.map(b=>r[b[0]])].join('\t'));
+function batchText(seed0){const head=['Run','Seed','Configuration hash','Duration (ms)','Completed at',...BM.map(b=>b[1])];const rows=batchRes.map(r=>[r.runIndex,r.seed,r.configurationHash,r.durationMs,r.completedAt,...BM.map(b=>r[b[0]])].join('\t'));
  const sum=BM.map(([k,l])=>{const q=sumStats(batchRes.map(r=>r[k]));return[l,q.mean.toFixed(2),f2s(q.sd),f2s(q.lo),f2s(q.hi),q.min,q.max].join('\t')}); // REALISM_v1.4x: SD and 95% CI added
  const prop=BPROPS.map(([l,f])=>{const k=batchRes.filter(f).length,w=wilson(k,batchRes.length);return[l,k,batchRes.length,f2s(w.p),f2s(w.lo),f2s(w.hi)].join('\t')});
- return `Batch status: ${b14Latest.status} | ${batchRes.length}/${b14Latest.requested} completed | Starting configuration hash: ${b14Latest.startingConfigurationHash}\n`+scenarioLine().replace(/Seed \d+\./,`Seeds ${seed0} to ${seed0+batchRes.length-1} (${batchRes.length} runs).`).replace(/ Sim time.*$/,'')+'\n\n'+STAT_NOTE+'\n\nSummary\nMetric\tMean\tSD\t95% CI low\t95% CI high\tMin\tMax\n'+sum.join('\n')+'\n\nOutcome proportions\nOutcome\tRuns with outcome\tRuns\tShare\t95% CI low (Wilson)\t95% CI high (Wilson)\n'+prop.join('\n')+'\n\nPer run\n'+head.join('\t')+'\n'+rows.join('\n')}
+ const snapshot=b14Latest.configurationSnapshot?JSON.stringify(b14Latest.configurationSnapshot,null,2):'Not available in this legacy checkpoint.';
+ const events=b14Latest.eventLog?b14Latest.eventLog.map(e=>[e.at,e.level,e.event,e.run??'',e.seed??'',e.configurationHash??'',e.elapsedMs??'',e.message,e.details].join('\t')).join('\n'):'Not available in this legacy checkpoint.';
+ return `Batch status: ${b14Latest.status} | ${batchRes.length}/${b14Latest.requested} completed | Starting configuration hash: ${b14Latest.startingConfigurationHash}\n`+scenarioLine().replace(/Seed \d+\./,`Seeds ${seed0} to ${seed0+batchRes.length-1} (${batchRes.length} runs).`).replace(/ Sim time.*$/,'')+'\n\nConfiguration snapshot (JSON)\n'+snapshot+'\n\n'+STAT_NOTE+'\n\nSummary\nMetric\tMean\tSD\t95% CI low\t95% CI high\tMin\tMax\n'+sum.join('\n')+'\n\nOutcome proportions\nOutcome\tRuns with outcome\tRuns\tShare\t95% CI low (Wilson)\t95% CI high (Wilson)\n'+prop.join('\n')+'\n\nPer run\n'+head.join('\t')+'\n'+rows.join('\n')+'\n\nInterruption and error log\nTimestamp\tLevel\tEvent\tRun\tSeed\tConfiguration hash\tElapsed ms\tMessage\tDetails\n'+events}
 function showBatch(seed0){const n=batchRes.length,pct=f=>Math.round(batchRes.filter(f).length/n*100);
  const rows=BM.map(([k,l])=>{const q=sumStats(batchRes.map(r=>r[k]));return`<tr><td>${l}</td><td>${q.mean.toFixed(1)}</td><td>${n>1?f1s(q.lo)+' to '+f1s(q.hi):'n/a'}</td><td>${q.min}</td><td>${q.max}</td></tr>`}).join('');
  const props=BPROPS.map(([l,f])=>{const k=batchRes.filter(f).length,w=wilson(k,n);return`<tr><td>${l}</td><td>${k} of ${n}</td><td>${Math.round(100*w.lo)}% to ${Math.round(100*w.hi)}%</td></tr>`}).join('');
