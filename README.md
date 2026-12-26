@@ -11,7 +11,8 @@ FFORS is a notional maritime research simulator representing task force escort o
 | REALISM v1.6b | Frozen historical baseline | [HTML](baselines/escort-simulator-REALISM_v1_6b.html) |
 | UI 1.3 | Archived | [HTML](versions/FFORS_UI_1_3.html) |
 | UI 1.4 | Archived | [HTML](versions/FFORS_UI_1_4.html) |
-| UI 1.5 | Designated working version | [HTML](versions/FFORS_UI_1_5.html) |
+| UI 1.5 | Archived | [HTML](versions/FFORS_UI_1_5.html) |
+| UI 1.6 | Designated working version | [HTML](versions/FFORS_UI_1_6.html) |
 | UI 1.6 | Presentation preview | [HTML](previews/FFORS_UI_1_6_Presentation_Preview.html) |
 | UI 1.6a | Administrative preview | [HTML](previews/FFORS_UI_1_6a_Administrative_Preview.html) |
 | UI 1.6a-r1 | Reporting precision preview | [HTML](previews/FFORS_UI_1_6a_r1_Reporting_Preview.html) |
